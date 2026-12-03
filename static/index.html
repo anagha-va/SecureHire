@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureHire</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 12px; color: #111; }
+  h1 { margin-bottom: 4px; }
+  label { font-weight: bold; font-size: 14px; }
+  input, textarea, select { width: 100%; padding: 8px; margin: 4px 0 10px; box-sizing: border-box; font-size: 15px; }
+  button { padding: 10px 18px; background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; font-size: 15px; cursor: pointer; }
+  .bar { height: 16px; background: #e5e7eb; border-radius: 8px; overflow: hidden; }
+  .fill { height: 100%; width: 0; transition: width .4s; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  td, th { border: 1px solid #ddd; padding: 6px; font-size: 14px; text-align: left; }
+  .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<h1>SecureHire</h1>
+<p>Fake Job &amp; Internship Offer Detection System. Check an offer before you apply.</p>
+
+<label>Company name</label><input id="company" placeholder="e.g. TCS">
+<label>Recruiter email</label><input id="email" placeholder="e.g. careers@tcs.com">
+<label>Recruitment link</label><input id="url" placeholder="e.g. https://www.tcs.com/careers">
+<label>Job / offer text</label><textarea id="text" rows="7" placeholder="Paste the job or internship message here"></textarea>
+<button onclick="checkOffer()">Check offer</button>
+
+<div id="result" class="card" style="display:none">
+  <h2 id="label"></h2>
+  <div class="bar"><div id="fill" class="fill"></div></div>
+  <p id="score"></p>
+  <h3>Red flags found</h3>
+  <ul id="flags"></ul>
+</div>
+
+<h2>History</h2>
+<select id="filter" onchange="loadHistory()">
+  <option value="">All</option>
+  <option>Verified</option>
+  <option>Suspicious</option>
+</select>
+<table>
+  <thead><tr><th>Date</th><th>Company</th><th>Score</th><th>Status</th></tr></thead>
+  <tbody id="history"></tbody>
+</table>
+
+<script>
+async function checkOffer() {
+  const body = {
+    company: document.getElementById("company").value,
+    email: document.getElementById("email").value,
+    url: document.getElementById("url").value,
+    text: document.getElementById("text").value
+  };
+  const res = await fetch("/api/check", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+
+  document.getElementById("result").style.display = "block";
+  document.getElementById("label").textContent = data.label;
+  document.getElementById("score").textContent = "Scam risk score: " + data.score + " / 100";
+  const fill = document.getElementById("fill");
+  fill.style.width = data.score + "%";
+  fill.style.background = data.score <= 30 ? "#16a34a" : data.score <= 70 ? "#f59e0b" : "#dc2626";
+
+  // textContent (not innerHTML) so offer text cannot inject scripts (XSS safe)
+  const ul = document.getElementById("flags");
+  ul.innerHTML = "";
+  (data.flags.length ? data.flags : ["No red flags detected"]).forEach(f => {
+    const li = document.createElement("li");
+    li.textContent = f;
+    ul.appendChild(li);
+  });
+  loadHistory();
+}
+
+async function loadHistory() {
+  const status = document.getElementById("filter").value;
+  const res = await fetch("/api/history" + (status ? "?status=" + status : ""));
+  const rows = await res.json();
+  const tbody = document.getElementById("history");
+  tbody.innerHTML = "";
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    [r.created_at, r.company || "-", r.score, r.status].forEach(v => {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+loadHistory();
+</script>
+</body>
+</html>
