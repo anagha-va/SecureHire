@@ -35,3 +35,12 @@ def test_scoring():
     assert scoring.combine(rules=70, link=None)[1] == "High Risk"
     assert scoring.combine(rules=45, link=None)[1] == "Suspicious"
     assert scoring.combine(rules=None, link=25)[1] == "Safe"
+
+
+def test_delete_history():
+    from app import app
+    c = app.test_client()
+    c.post("/api/check", json={"company": "X", "text": "pay registration fee"})
+    rid = c.get("/api/history").get_json()[0]["id"]
+    assert c.delete(f"/api/history/{rid}").status_code == 200
+    assert c.delete(f"/api/history/{rid}").status_code == 404

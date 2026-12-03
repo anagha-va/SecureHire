@@ -1,7 +1,9 @@
 """SQLite history storage. Uses parameterised queries (prevents SQL injection)."""
 import json
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+IST = timezone(timedelta(hours=5, minutes=30))
 
 DB_FILE = "securehire.db"
 
@@ -27,7 +29,7 @@ def save_check(company, email, url, text, score, label, status, flags):
             "INSERT INTO checks (company, email, url, text, score, label, status,"
             " flags, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
             (company, email, url, text[:2000], score, label, status,
-             json.dumps(flags), datetime.now().strftime("%Y-%m-%d %H:%M")))
+             json.dumps(flags), datetime.now(IST).strftime("%Y-%m-%d %H:%M")))
 
 
 def get_history(status=None, limit=50):
@@ -45,3 +47,9 @@ def get_history(status=None, limit=50):
         d["flags"] = json.loads(d["flags"])
         out.append(d)
     return out
+
+
+def delete_check(check_id):
+    with _conn() as c:
+        cur = c.execute("DELETE FROM checks WHERE id = ?", (check_id,))
+    return cur.rowcount > 0

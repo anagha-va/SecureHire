@@ -49,5 +49,12 @@ def history():
     return jsonify(db.get_history(status=status))
 
 
+@app.route("/api/history/<int:check_id>", methods=["DELETE"])
+def delete_history(check_id):
+    if db.delete_check(check_id):
+        return jsonify({"deleted": check_id})
+    return jsonify({"error": "Not found"}), 404
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
