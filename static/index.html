@@ -3,81 +3,256 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecureHire</title>
+<title>SecureHire - Fake Job & Internship Offer Detector</title>
 <style>
-  body { font-family: Arial, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 12px; color: #111; }
-  h1 { margin-bottom: 4px; }
-  label { font-weight: bold; font-size: 14px; }
-  input, textarea, select { width: 100%; padding: 8px; margin: 4px 0 10px; box-sizing: border-box; font-size: 15px; }
-  button { padding: 10px 18px; background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; font-size: 15px; cursor: pointer; }
-  .bar { height: 16px; background: #e5e7eb; border-radius: 8px; overflow: hidden; }
-  .fill { height: 100%; width: 0; transition: width .4s; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-  td, th { border: 1px solid #ddd; padding: 6px; font-size: 14px; text-align: left; }
-  .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; margin-top: 20px; }
+  :root {
+    --bg: #0f172a;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --safe: #16a34a;
+    --warn: #f59e0b;
+    --danger: #dc2626;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    color: var(--text);
+    background: #f1f5f9;
+    line-height: 1.5;
+  }
+
+  /* Header */
+  .hero {
+    background: linear-gradient(135deg, #1e1b4b 0%, #4f46e5 60%, #7c3aed 100%);
+    color: #fff;
+    padding: 48px 20px 90px;
+    text-align: center;
+  }
+  .logo {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 30px; font-weight: 800; letter-spacing: .5px;
+  }
+  .logo .shield {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: rgba(255,255,255,.15);
+    display: grid; place-items: center; font-size: 22px;
+  }
+  .hero p { margin: 10px auto 0; max-width: 560px; opacity: .9; font-size: 16px; }
+  .chips { margin-top: 18px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .chips span {
+    background: rgba(255,255,255,.14); padding: 5px 12px;
+    border-radius: 999px; font-size: 13px;
+  }
+
+  /* Layout */
+  .wrap { max-width: 860px; margin: -60px auto 40px; padding: 0 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(15,23,42,.08);
+    margin-bottom: 22px;
+  }
+  .card h2 { margin: 0 0 16px; font-size: 20px; }
+
+  /* Form */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .full { grid-column: 1 / -1; }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  input, textarea, select {
+    width: 100%; padding: 11px 13px; font-size: 15px; font-family: inherit;
+    border: 1.5px solid var(--border); border-radius: 10px; background: #f8fafc;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 4px rgba(79,70,229,.15);
+  }
+  textarea { resize: vertical; min-height: 140px; }
+  .btn {
+    margin-top: 18px; width: 100%;
+    padding: 13px 18px; font-size: 16px; font-weight: 700;
+    color: #fff; background: var(--primary);
+    border: 0; border-radius: 10px; cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .btn:hover { background: var(--primary-dark); }
+  .btn:active { transform: scale(.99); }
+  .btn:disabled { opacity: .7; cursor: wait; }
+
+  /* Result */
+  #result { display: none; border-left: 6px solid var(--muted); animation: pop .35s ease; }
+  #result.safe { border-left-color: var(--safe); }
+  #result.warn { border-left-color: var(--warn); }
+  #result.danger { border-left-color: var(--danger); }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .result-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #label { margin: 0; font-size: 24px; }
+  .safe #label { color: var(--safe); }
+  .warn #label { color: var(--warn); }
+  .danger #label { color: var(--danger); }
+  #score { font-size: 15px; font-weight: 700; color: var(--muted); margin: 0; }
+  .bar { height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 14px 0 18px; }
+  .fill { height: 100%; width: 0; border-radius: 999px; transition: width .6s ease; }
+  #result h3 { font-size: 15px; margin: 0 0 8px; }
+  #flags { list-style: none; padding: 0; margin: 0; }
+  #flags li {
+    padding: 9px 12px; margin-bottom: 6px; border-radius: 8px;
+    background: #fef2f2; color: #991b1b; font-size: 14px;
+  }
+  #flags li::before { content: "\26A0  "; }
+  #flags li.ok { background: #f0fdf4; color: #166534; }
+  #flags li.ok::before { content: "\2714  "; }
+
+  /* History */
+  .hist-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .hist-head h2 { margin: 0; }
+  .hist-head select { width: auto; min-width: 140px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .5px;
+    color: var(--muted); padding: 10px; border-bottom: 2px solid var(--border);
+  }
+  td { padding: 11px 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  tbody tr:hover { background: #f8fafc; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 700;
+  }
+  .badge.Verified { background: #dcfce7; color: #166534; }
+  .badge.Suspicious { background: #fee2e2; color: #991b1b; }
+  .del {
+    padding: 6px 12px; font-size: 13px; font-weight: 600;
+    color: var(--danger); background: #fff; border: 1.5px solid #fecaca;
+    border-radius: 8px; cursor: pointer; transition: background .2s;
+  }
+  .del:hover { background: #fef2f2; }
+  .empty { text-align: center; color: var(--muted); padding: 22px; }
+
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 0 30px; }
+
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+    .hero { padding: 36px 16px 80px; }
+    .logo { font-size: 24px; }
+    .card { padding: 18px; }
+  }
 </style>
 </head>
 <body>
-<h1>SecureHire</h1>
-<p>Fake Job &amp; Internship Offer Detection System. Check an offer before you apply.</p>
 
-<label>Company name</label><input id="company" placeholder="e.g. TCS">
-<label>Recruiter email</label><input id="email" placeholder="e.g. careers@tcs.com">
-<label>Recruitment link</label><input id="url" placeholder="e.g. https://www.tcs.com/careers">
-<label>Job / offer text</label><textarea id="text" rows="7" placeholder="Paste the job or internship message here"></textarea>
-<button onclick="checkOffer()">Check offer</button>
+<header class="hero">
+  <div class="logo"><span class="shield">&#128737;</span> SecureHire</div>
+  <p>Fake Job &amp; Internship Offer Detection System. Check an offer before you apply.</p>
+  <div class="chips">
+    <span>Red-flag rules</span><span>Link analysis</span><span>Scam risk score</span>
+  </div>
+</header>
 
-<div id="result" class="card" style="display:none">
-  <h2 id="label"></h2>
-  <div class="bar"><div id="fill" class="fill"></div></div>
-  <p id="score"></p>
-  <h3>Red flags found</h3>
-  <ul id="flags"></ul>
-</div>
+<main class="wrap">
+  <section class="card">
+    <h2>Check an offer</h2>
+    <div class="grid">
+      <div><label for="company">Company name</label><input id="company" placeholder="e.g. TCS"></div>
+      <div><label for="email">Recruiter email</label><input id="email" placeholder="e.g. careers@tcs.com"></div>
+      <div class="full"><label for="url">Recruitment link</label><input id="url" placeholder="e.g. https://www.tcs.com/careers"></div>
+      <div class="full"><label for="text">Job / offer text</label><textarea id="text" rows="7" placeholder="Paste the job or internship message here"></textarea></div>
+    </div>
+    <button id="checkBtn" class="btn" onclick="checkOffer()">Check offer</button>
+  </section>
 
-<h2>History</h2>
-<select id="filter" onchange="loadHistory()">
-  <option value="">All</option>
-  <option>Verified</option>
-  <option>Suspicious</option>
-</select>
-<table>
-  <thead><tr><th>Date</th><th>Company</th><th>Score</th><th>Status</th><th></th></tr></thead>
-  <tbody id="history"></tbody>
-</table>
+  <section id="result" class="card">
+    <div class="result-top">
+      <h2 id="label"></h2>
+      <p id="score"></p>
+    </div>
+    <div class="bar"><div id="fill" class="fill"></div></div>
+    <h3>Red flags found</h3>
+    <ul id="flags"></ul>
+  </section>
+
+  <section class="card">
+    <div class="hist-head">
+      <h2>History</h2>
+      <select id="filter" onchange="loadHistory()">
+        <option value="">All</option>
+        <option>Verified</option>
+        <option>Suspicious</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Company</th><th>Score</th><th>Status</th><th></th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>SecureHire &middot; College project &middot; Rules + link analysis (no ML)</footer>
 
 <script>
 async function checkOffer() {
+  const btn = document.getElementById("checkBtn");
   const body = {
     company: document.getElementById("company").value,
     email: document.getElementById("email").value,
     url: document.getElementById("url").value,
     text: document.getElementById("text").value
   };
-  const res = await fetch("/api/check", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(body)
-  });
-  const data = await res.json();
-  if (data.error) { alert(data.error); return; }
+  btn.disabled = true;
+  btn.textContent = "Checking...";
+  try {
+    const res = await fetch("/api/check", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
 
-  document.getElementById("result").style.display = "block";
-  document.getElementById("label").textContent = data.label;
-  document.getElementById("score").textContent = "Scam risk score: " + data.score + " / 100";
-  const fill = document.getElementById("fill");
-  fill.style.width = data.score + "%";
-  fill.style.background = data.score <= 30 ? "#16a34a" : data.score <= 70 ? "#f59e0b" : "#dc2626";
+    const box = document.getElementById("result");
+    const level = data.score <= 30 ? "safe" : data.score <= 70 ? "warn" : "danger";
+    box.className = "card " + level;
+    box.style.display = "block";
+    document.getElementById("label").textContent = data.label;
+    document.getElementById("score").textContent = "Scam risk score: " + data.score + " / 100";
+    const fill = document.getElementById("fill");
+    fill.style.width = "0";
+    fill.style.background = level === "safe" ? "#16a34a" : level === "warn" ? "#f59e0b" : "#dc2626";
+    setTimeout(() => { fill.style.width = data.score + "%"; }, 50);
 
-  // textContent (not innerHTML) so offer text cannot inject scripts (XSS safe)
-  const ul = document.getElementById("flags");
-  ul.innerHTML = "";
-  (data.flags.length ? data.flags : ["No red flags detected"]).forEach(f => {
-    const li = document.createElement("li");
-    li.textContent = f;
-    ul.appendChild(li);
-  });
-  loadHistory();
+    // textContent (not innerHTML) so offer text cannot inject scripts (XSS safe)
+    const ul = document.getElementById("flags");
+    ul.innerHTML = "";
+    if (data.flags.length) {
+      data.flags.forEach(f => {
+        const li = document.createElement("li");
+        li.textContent = f;
+        ul.appendChild(li);
+      });
+    } else {
+      const li = document.createElement("li");
+      li.className = "ok";
+      li.textContent = "No red flags detected";
+      ul.appendChild(li);
+    }
+    box.scrollIntoView({behavior: "smooth", block: "start"});
+    loadHistory();
+  } catch (e) {
+    alert("Could not reach the server. Please try again.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Check offer";
+  }
 }
 
 async function loadHistory() {
@@ -86,15 +261,33 @@ async function loadHistory() {
   const rows = await res.json();
   const tbody = document.getElementById("history");
   tbody.innerHTML = "";
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 5;
+    td.className = "empty";
+    td.textContent = "No checks yet";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
   rows.forEach(r => {
     const tr = document.createElement("tr");
-    [r.created_at, r.company || "-", r.score, r.status].forEach(v => {
+    [r.created_at, r.company || "-", r.score].forEach(v => {
       const td = document.createElement("td");
       td.textContent = v;
       tr.appendChild(td);
     });
+    const st = document.createElement("td");
+    const badge = document.createElement("span");
+    badge.className = "badge " + r.status;
+    badge.textContent = r.status;
+    st.appendChild(badge);
+    tr.appendChild(st);
+
     const del = document.createElement("td");
     const btn = document.createElement("button");
+    btn.className = "del";
     btn.textContent = "Delete";
     btn.onclick = async () => {
       if (!confirm("Delete this entry?")) return;
