@@ -44,6 +44,8 @@
     display: grid; place-items: center; font-size: 22px;
   }
   .hero p { margin: 10px auto 0; max-width: 560px; opacity: .9; font-size: 16px; }
+  .userbar { margin-top: 12px; font-size: 14px; opacity: .95; }
+  .userbar a { color: #fff; font-weight: 700; }
   .chips { margin-top: 18px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
   .chips span {
     background: rgba(255,255,255,.14); padding: 5px 12px;
@@ -152,6 +154,7 @@
 <header class="hero">
   <div class="logo"><span class="shield">&#128737;</span> SecureHire</div>
   <p>Fake Job &amp; Internship Offer Detection System. Check an offer before you apply.</p>
+  <div class="userbar">Hi, <b id="who"></b> &middot; <a href="/logout">Log out</a></div>
   <div class="chips">
     <span>Red-flag rules</span><span>Link analysis</span><span>Scam risk score</span>
   </div>
@@ -217,6 +220,7 @@ async function checkOffer() {
       body: JSON.stringify(body)
     });
     const data = await res.json();
+    if (res.status === 401) { location.href = "/login"; return; }
     if (data.error) { alert(data.error); return; }
 
     const box = document.getElementById("result");
@@ -258,6 +262,7 @@ async function checkOffer() {
 async function loadHistory() {
   const status = document.getElementById("filter").value;
   const res = await fetch("/api/history" + (status ? "?status=" + status : ""));
+  if (res.status === 401) { location.href = "/login"; return; }
   const rows = await res.json();
   const tbody = document.getElementById("history");
   tbody.innerHTML = "";
@@ -299,6 +304,9 @@ async function loadHistory() {
     tbody.appendChild(tr);
   });
 }
+fetch("/api/me").then(r => r.ok ? r.json() : null).then(d => {
+  if (d) document.getElementById("who").textContent = d.username;
+});
 loadHistory();
 </script>
 </body>
