@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register - SecureHire</title>
+{% include "_auth_style.html" %}
+</head>
+<body>
+<div class="box">
+  <div class="logo">&#128737; SecureHire</div>
+  <p class="sub">Create your account</p>
+  {% if error %}<div class="msg err">{{ error }}</div>{% endif %}
+  <form method="POST" action="/register">
+    <label for="username">Username</label>
+    <input id="username" name="username" required minlength="3" maxlength="30" autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required minlength="6" autocomplete="new-password">
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" name="confirm" type="password" required minlength="6" autocomplete="new-password">
+    <button type="submit">Register</button>
+  </form>
+  <p class="alt">Already have an account? <a href="/login">Log in</a></p>
+</div>
+</body>
+</html>
